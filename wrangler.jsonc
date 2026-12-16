@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "asfaloth-api",
+  // All Workers/D1/R2/Durable Object resources for Asfaloth belong to this account.
+  // The account ID is configuration, not a secret.
+  "account_id": "5cecff15026e2563fb5be47dece0997f",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_ENV": "development"
+  },
+  // Add D1, R2, and Durable Object bindings after creating environment-specific resources.
+  // Create all resources under account 5cecff15026e2563fb5be47dece0997f.
+  // Example (uncomment after provisioning and reviewing migration plan):
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "asfaloth-db-staging",
+  //     "database_id": "<id-from-same-account>",
+  //     "migrations_dir": "migrations"
+  //   }
+  // ],
+  // "durable_objects": {
+  //   "bindings": [{ "name": "EXAMPLE_DO", "class_name": "ExampleDurableObject" }]
+  // },
+  // Keep production resources under a protected deploy environment.
+  "env": {
+    "staging": {
+      "name": "asfaloth-api-staging",
+      "vars": { "APP_ENV": "staging" }
+    },
+    "production": {
+      "name": "asfaloth-api-production",
+      "vars": { "APP_ENV": "production" }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+* @hogwarts-uni/backend
+/wrangler.jsonc @hogwarts-uni/architecture
+/migrations/ @hogwarts-uni/architecture
+/src/modules/auth/ @hogwarts-uni/architecture

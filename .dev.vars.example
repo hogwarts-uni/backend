@@ -1,0 +1,4 @@
+# Local-only examples. Copy to .dev.vars and replace with test values.
+# Never commit .dev.vars.
+AUTH_ISSUER=https://auth-staging.example.com
+AUTH_AUDIENCE=example-api
