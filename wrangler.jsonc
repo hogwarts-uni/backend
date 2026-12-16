@@ -10,20 +10,17 @@
   "vars": {
     "APP_ENV": "development"
   },
-  // Add D1, R2, and Durable Object bindings after creating environment-specific resources.
+  "d1_databases": [
+    {
+      // The auth schema is owned by the login worker / @ebichu-cc/auth.
+      // Never run `migrations/` against this database from the editor project.
+      "binding": "AUTH_DB",
+      "database_name": "auth",
+      "database_id": "c587dd5f-964d-49c4-8175-c6f2904a1e03"
+    }
+  ],
+  // Add R2 and Durable Object bindings after creating environment-specific resources.
   // Create all resources under account 5cecff15026e2563fb5be47dece0997f.
-  // Example (uncomment after provisioning and reviewing migration plan):
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "asfaloth-db-staging",
-  //     "database_id": "<id-from-same-account>",
-  //     "migrations_dir": "migrations"
-  //   }
-  // ],
-  // "durable_objects": {
-  //   "bindings": [{ "name": "EXAMPLE_DO", "class_name": "ExampleDurableObject" }]
-  // },
   // Keep production resources under a protected deploy environment.
   "env": {
     "staging": {

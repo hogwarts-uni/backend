@@ -4,6 +4,8 @@
 - TypeScript
 - Cloudflare Workers
 - Hono
+- Vite + `@cloudflare/vite-plugin` (`pnpm run dev`)
+- `@ebichu-cc/auth` for shared auth (D1 `AUTH_DB`); never run migrations against the `auth` database from this repo
 - D1 / R2 / Durable Objects only through declared bindings
 
 ## Architecture

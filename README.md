@@ -1,6 +1,6 @@
 # Cloudflare Backend
 
-Starter layout for a modular Cloudflare Workers backend using TypeScript and Hono.
+Modular Cloudflare Workers backend using TypeScript, Hono, Vite, and `@ebichu-cc/auth`.
 
 ## Cloudflare account
 
@@ -10,25 +10,65 @@ configured as `account_id` in `wrangler.jsonc`; keep it unchanged and do not cre
 project resources in another account. The account ID is configuration, not a secret;
 API tokens still belong only in `.dev.vars` / GitHub Environment secrets.
 
+## Auth database
+
+`wrangler.jsonc` binds the shared Cloudflare D1 database `auth` as `AUTH_DB`
+(`database_id: c587dd5f-964d-49c4-8175-c6f2904a1e03`). The auth schema is owned by
+the login worker / `@ebichu-cc/auth`; never run migrations against this database
+from this repository.
+
 ## Suggested structure
 
-- `src/index.ts`: Worker entry point and Hono app.
+- `src/index.ts`: Worker entry point, Hono app, and auth routes.
 - `src/routes/`: HTTP route composition.
-- `src/modules/`: domain modules (users, files, notifications, etc.).
+- `src/modules/`: domain modules.
 - `src/lib/`: shared infrastructure adapters.
-- `migrations/`: D1 migrations.
+- `migrations/`: future project-owned D1 migrations (not the shared `auth` schema).
 - `test/`: tests.
+- `vite.config.ts`: Vite + Cloudflare plugin config.
 
 Keep business logic independent from Hono request/response objects where practical. Bindings are injected through the Worker environment.
 
 ## Local development
 
-1. Install dependencies with `npm ci`.
+1. Install dependencies with `pnpm install`.
 2. Copy `.dev.vars.example` to `.dev.vars` and use local-only values.
-3. Configure local D1/R2 resources in `wrangler.jsonc`.
-4. Run `npm run dev`.
+3. Run `pnpm run dev` (Vite dev server with the Cloudflare plugin).
+4. In Vite dev, the plugin shares local state with the ebichu login worker via
+   `persistState.path = "../../.ebichu-state"` (the workspace default store / shared
+   local D1 state).
+5. Run `pnpm run check`, `pnpm test`, and `pnpm run build` before opening a PR.
 
 Do not point local development at production resources.
+
+## Auth API (Bearer token for Flutter/mobile)
+
+Responses from register/login/change-password return `{ user, token, expiresAt }`
+with `Cache-Control: no-store`. Send the token as `Authorization: Bearer <token>`
+and store it in platform secure storage on the client.
+
+| Method | Endpoint | Request | Response |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/register` | `{ "email", "password" }` | `201` `{ user, token, expiresAt }` |
+| `POST` | `/api/v1/auth/login` | `{ "email", "password" }` | `200` `{ user, token, expiresAt }` |
+| `GET` | `/api/v1/me` | `Authorization: Bearer <token>` | `200` `{ user }` or `401` |
+| `POST` | `/api/v1/auth/logout` | `Authorization: Bearer <token>` | `200` `{ "success": true }` |
+| `POST` | `/api/v1/auth/change-password` | bearer + `{ "currentPassword", "newPassword" }` | `200` fresh `{ user, token, expiresAt }` |
+
+Login/register errors return `{ error, code }` using the stable `AuthError` codes
+(`invalid-email`, `weak-password`, `email-taken`, `invalid-credentials`,
+`invalid-session`).
+
+Example preview with curl:
+
+```sh
+pnpm run dev
+curl -X POST http://localhost:5173/api/v1/auth/register \
+  -H 'content-type: application/json' \
+  -d '{"email":"you@example.com","password":"password123"}'
+curl http://localhost:5173/api/v1/me \
+  -H 'Authorization: Bearer <token>'
+```
 
 ## Windows temporary files
 
@@ -36,14 +76,3 @@ On Windows, keep temporary files/caches inside the workspace `.tmp/` (gitignored
 for example `TMP`/`TEMP=D:\git\asfaloth\.tmp` and `npm_config_cache=D:\git\asfaloth\.tmp\npm`.
 If a tool cannot be redirected, use `D:\tmp\asfaloth\` and report the misbehaving
 tool.
-
-## Auth integration TODO
-
-This template does not assume the existing auth implementation's token format. Implement `requireAuth` only after documenting:
-- access-token format and validation method;
-- issuer/audience/expiry rules;
-- refresh and revocation behavior;
-- user identifier claim;
-- required scopes/roles.
-
-Never trust a client-supplied user ID as proof of identity.

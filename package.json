@@ -4,20 +4,24 @@
   "packageManager": "pnpm@11.1.3",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "pnpm run build && wrangler deploy",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "build": "wrangler deploy --dry-run"
+    "test:watch": "vitest"
   },
   "dependencies": {
-    "@ebichu-cc/auth": "^0.1.6",
+    "@ebichu-cc/auth": "0.1.7",
     "hono": "^4.13.27"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.2",
     "@cloudflare/workers-types": "^5.20261214.1",
     "typescript": "^7.0.2",
+    "vite": "8.3.8",
     "vitest": "^5.1.2",
-    "wrangler": "^4.174.0"
+    "wrangler": "4.169.1"
   }
 }
