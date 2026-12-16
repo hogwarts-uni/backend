@@ -10,13 +10,12 @@ import {
   type AuthUser,
 } from "@/lib/auth-api";
 
-type Mode = "login" | "register" | "profile" | "logout";
+type Mode = "login" | "register" | "profile";
 
 const NAV_ITEMS: { href: string; label: string; mode: Mode }[] = [
   { href: "/login", label: "登录", mode: "login" },
   { href: "/register", label: "注册", mode: "register" },
   { href: "/profile", label: "个人", mode: "profile" },
-  { href: "/logout", label: "注销", mode: "logout" },
 ];
 
 const ENDPOINTS: { method: "GET" | "POST"; path: string; note: string }[] = [
@@ -207,6 +206,7 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
 function ProfileView() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -247,6 +247,22 @@ function ProfileView() {
       cancelled = true;
     };
   }, [reloadKey]);
+
+  async function logout() {
+    setLoggingOut(true);
+    setError(null);
+    try {
+      await apiJson<{ success: boolean }>("/api/v1/auth/logout", { method: "POST" });
+    } catch (err) {
+      if (!(err instanceof Error && "status" in err && err.status === 401)) {
+        setError(errorMessage(err));
+      }
+    } finally {
+      clearSession();
+      setLoggingOut(false);
+      window.location.assign("/login");
+    }
+  }
 
   const maskedToken = token ? `${token.slice(0, 10)}…${token.slice(-6)}` : null;
 
@@ -300,11 +316,13 @@ function ProfileView() {
             <button
               className="primary-button"
               type="button"
-              onClick={() => window.location.assign("/logout")}
+              disabled={loggingOut}
+              onClick={() => void logout()}
             >
-              退出登录
+              {loggingOut ? "正在退出..." : "退出登录"}
             </button>
           </div>
+          {error ? <p className="alert alert-error">{error}</p> : null}
         </>
       ) : (
         <div className="state-card">
@@ -324,75 +342,13 @@ function ProfileView() {
   );
 }
 
-function LogoutView() {
-  const [state, setState] = useState<"working" | "done" | "error">("working");
-  const [message, setMessage] = useState("正在注销服务端会话...");
-
-  useEffect(() => {
-    let cancelled = false;
-    async function run() {
-      if (!readToken()) {
-        clearSession();
-        if (!cancelled) {
-          setState("done");
-          setMessage("当前没有本地 token，无需注销。");
-        }
-        return;
-      }
-      try {
-        await apiJson<{ success: boolean }>("/api/v1/auth/logout", { method: "POST" });
-        clearSession();
-        if (!cancelled) {
-          setState("done");
-          setMessage("已注销：服务端 session 已撤销，本地 token 已清除。");
-        }
-      } catch (err) {
-        clearSession();
-        if (!cancelled) {
-          setState("error");
-          setMessage(`注销请求失败，本地 token 已清除：${errorMessage(err)}`);
-        }
-      }
-    }
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return (
-    <section className="panel">
-      <div className="panel-head">
-        <div>
-          <p className="eyebrow">Logout</p>
-          <h1>注销登录</h1>
-        </div>
-        <span className="pill">POST /api/v1/auth/logout</span>
-      </div>
-      <div className={`state-card ${state === "error" ? "state-error" : ""}`}>
-        <p>{message}</p>
-      </div>
-      <div className="button-row">
-        <a className="primary-button button-link" href="/login">
-          返回登录
-        </a>
-        <a className="secondary-button button-link" href="/register">
-          注册新账号
-        </a>
-      </div>
-    </section>
-  );
-}
-
 export function AuthPage({ initialMode }: { initialMode: Mode }) {
   return (
     <AppShell active={initialMode}>
       {initialMode === "login" || initialMode === "register" ? (
         <AuthForm mode={initialMode} />
-      ) : initialMode === "profile" ? (
-        <ProfileView />
       ) : (
-        <LogoutView />
+        <ProfileView />
       )}
     </AppShell>
   );

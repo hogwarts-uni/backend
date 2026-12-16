@@ -52,8 +52,7 @@ future image/chat panels):
 | --- | --- |
 | `/` and `/login` | Login form |
 | `/register` | Register form |
-| `/profile` | Calls `GET /api/v1/me` with the stored bearer token and shows the current user |
-| `/logout` | Calls `POST /api/v1/auth/logout` and clears the local token |
+| `/profile` | Calls `GET /api/v1/me` with the stored bearer token, shows the current user, and has a logout button that calls `POST /api/v1/auth/logout` |
 
 The demo stores the Bearer token in `localStorage` for illustration only; the
 Flutter app should store it in platform secure storage. Run `pnpm run dev` and

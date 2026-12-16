@@ -78,15 +78,10 @@ function ProfileScript() {
   return <Script src="/src/client/pages/profile.tsx" />;
 }
 
-function LogoutScript() {
-  return <Script src="/src/client/pages/logout.tsx" />;
-}
-
 app.get("/", (c) => renderApp(c, "登录示例", <LoginScript />));
 app.get("/login", (c) => renderApp(c, "登录示例", <LoginScript />));
 app.get("/register", (c) => renderApp(c, "注册示例", <RegisterScript />));
 app.get("/profile", (c) => renderApp(c, "个人示例", <ProfileScript />));
-app.get("/logout", (c) => renderApp(c, "注销示例", <LogoutScript />));
 
 app.get("/health", (c) => c.json({ status: "ok", environment: c.env.APP_ENV }));
 
