@@ -12,36 +12,107 @@ import {
 
 type Mode = "login" | "register" | "profile" | "logout";
 
+const NAV_ITEMS: { href: string; label: string; mode: Mode }[] = [
+  { href: "/login", label: "登录", mode: "login" },
+  { href: "/register", label: "注册", mode: "register" },
+  { href: "/profile", label: "个人", mode: "profile" },
+  { href: "/logout", label: "注销", mode: "logout" },
+];
+
+const ENDPOINTS: { method: "GET" | "POST"; path: string; note: string }[] = [
+  { method: "POST", path: "/api/v1/auth/register", note: "注册并返回 Bearer token" },
+  { method: "POST", path: "/api/v1/auth/login", note: "登录并返回 Bearer token" },
+  { method: "GET", path: "/api/v1/me", note: "读取当前用户" },
+  { method: "POST", path: "/api/v1/auth/change-password", note: "修改密码并轮换 token" },
+  { method: "POST", path: "/api/v1/auth/logout", note: "注销当前 session" },
+  { method: "GET", path: "/health", note: "服务健康检查" },
+];
+
 function formatTime(seconds: number): string {
   return new Date(seconds * 1000).toLocaleString("zh-CN", { hour12: false });
 }
 
-function PhoneShell({ children }: { children: ReactNode }) {
+function SessionSummary() {
+  const [token, setToken] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    setToken(readToken());
+    setExpiresAt(readExpiresAt());
+  }, []);
+
   return (
-    <main className="demo-stage">
-      <section className="phone" aria-label="移动端登录注册模拟示例">
-        <div className="phone-status">
-          <span>9:41</span>
-          <span className="phone-notch" aria-hidden="true" />
-          <span>5G · 100%</span>
-        </div>
-        <div className="phone-screen">{children}</div>
-        <div className="phone-home" aria-hidden="true" />
-      </section>
-    </main>
+    <dl className="summary-grid">
+      <div>
+        <dt>Token</dt>
+        <dd className="mono">{token ? `${token.slice(0, 10)}…${token.slice(-6)}` : "未登录"}</dd>
+      </div>
+      <div>
+        <dt>过期时间</dt>
+        <dd>{expiresAt ? formatTime(expiresAt) : "—"}</dd>
+      </div>
+    </dl>
   );
 }
 
-function Brand({ title, subtitle }: { title: string; subtitle: string }) {
+function InfoPanel() {
   return (
-    <header className="brand">
-      <div className="brand-mark">吃</div>
-      <div>
-        <p className="brand-kicker">Asfaloth · 移动端 Auth 示例</p>
-        <h1 className="brand-title">{title}</h1>
-        <p className="brand-subtitle">{subtitle}</p>
+    <aside className="side-column">
+      <section className="panel">
+        <h2 className="panel-title">当前本地会话</h2>
+        <SessionSummary />
+        <p className="panel-tip">
+          演示 token 保存在 localStorage；Flutter 端请改用平台安全存储并通过{" "}
+          <code>Authorization: Bearer</code> 发送。
+        </p>
+      </section>
+      <section className="panel">
+        <h2 className="panel-title">API 端点</h2>
+        <ul className="endpoint-list">
+          {ENDPOINTS.map((item) => (
+            <li key={`${item.method}-${item.path}`}>
+              <span className={`method method-${item.method.toLowerCase()}`}>{item.method}</span>
+              <span className="endpoint-path">{item.path}</span>
+              <span className="endpoint-note">{item.note}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p className="page-note">
+        后续图片分析、食物记录和对话接口可以直接按当前网格布局扩展到主栏或侧栏面板。
+      </p>
+    </aside>
+  );
+}
+
+function AppShell({ active, children }: { active: Mode; children: ReactNode }) {
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand-compact" href="/">
+          <span className="brand-mark">吃</span>
+          <span className="brand-copy">
+            <strong>Asfaloth</strong>
+            <small>Auth Demo</small>
+          </span>
+        </a>
+        <nav className="topnav" aria-label="演示页面">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className={item.mode === active ? "active" : undefined}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </header>
+      <div className="page-grid">
+        <main className="main-column">{children}</main>
+        <InfoPanel />
       </div>
-    </header>
+    </div>
   );
 }
 
@@ -72,62 +143,64 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <>
-      <Brand
-        title={isRegister ? "创建账号" : "欢迎回来"}
-        subtitle={
-          isRegister
-            ? "注册成功后返回 Bearer token，用于 Flutter 客户端鉴权。"
-            : "使用邮箱和密码登录，获取 Bearer token。"
-        }
-      />
+    <section className="panel">
+      <div className="panel-head">
+        <div>
+          <p className="eyebrow">Auth · {isRegister ? "Register" : "Login"}</p>
+          <h1>{isRegister ? "创建账号" : "登录账号"}</h1>
+        </div>
+        <span className="pill">
+          {isRegister ? "POST /api/v1/auth/register" : "POST /api/v1/auth/login"}
+        </span>
+      </div>
+      <p className="muted">
+        {isRegister
+          ? "提交邮箱和密码（至少 8 位），成功后返回 user / token / expiresAt。"
+          : "使用邮箱和密码换取 Bearer token，随后可访问需要鉴权的接口。"}
+      </p>
       <form className="auth-form" onSubmit={submit}>
-        <label className="field">
-          <span>邮箱</span>
-          <input
-            className="phone-input"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-        <label className="field">
-          <span>密码</span>
-          <input
-            className="phone-input"
-            type="password"
-            autoComplete={isRegister ? "new-password" : "current-password"}
-            placeholder={isRegister ? "至少 8 位" : "请输入密码"}
-            minLength={isRegister ? 8 : undefined}
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </label>
+        <div className="field-row">
+          <label className="field">
+            <span>邮箱</span>
+            <input
+              className="text-input"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>密码</span>
+            <input
+              className="text-input"
+              type="password"
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              placeholder={isRegister ? "至少 8 位" : "请输入密码"}
+              minLength={isRegister ? 8 : undefined}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+        </div>
         {error ? <p className="alert alert-error">{error}</p> : null}
-        <button className="primary-button" type="submit" disabled={busy}>
-          {busy ? "正在提交..." : isRegister ? "注册并登录" : "登录"}
-        </button>
+        <div className="button-row">
+          <button className="primary-button" type="submit" disabled={busy}>
+            {busy ? "正在提交..." : isRegister ? "注册并登录" : "登录"}
+          </button>
+          <a className="secondary-button button-link" href={isRegister ? "/login" : "/register"}>
+            {isRegister ? "已有账号，去登录" : "没有账号，去注册"}
+          </a>
+        </div>
       </form>
-      <footer className="auth-footer">
-        {isRegister ? (
-          <p>
-            已有账号？<a href="/login">返回登录</a>
-          </p>
-        ) : (
-          <p>
-            还没有账号？<a href="/register">去注册</a>
-          </p>
-        )}
-        <p className="demo-hint">
-          演示路由：<a href="/login">/login</a> · <a href="/register">/register</a> ·{" "}
-          <a href="/profile">/profile</a> · <a href="/logout">/logout</a>
-        </p>
-      </footer>
-    </>
+      <div className="panel-foot">
+        <span>响应字段：user · token · expiresAt</span>
+        <span>Cache-Control: no-store</span>
+      </div>
+    </section>
   );
 }
 
@@ -175,28 +248,30 @@ function ProfileView() {
     };
   }, [reloadKey]);
 
-  function refresh() {
-    setReloadKey((value) => value + 1);
-  }
-
   const maskedToken = token ? `${token.slice(0, 10)}…${token.slice(-6)}` : null;
 
   return (
-    <>
-      <Brand title="个人中心" subtitle="通过 Authorization: Bearer <token> 访问 /api/v1/me。" />
+    <section className="panel">
+      <div className="panel-head">
+        <div>
+          <p className="eyebrow">Session</p>
+          <h1>当前用户</h1>
+        </div>
+        <span className="pill">GET /api/v1/me</span>
+      </div>
 
       {loading ? (
         <div className="state-card">正在验证本地 token...</div>
       ) : user ? (
-        <div className="profile-stack">
-          <section className="profile-card">
+        <>
+          <div className="profile-card">
             <div className="avatar">{user.email.slice(0, 1).toUpperCase()}</div>
             <div>
-              <p className="profile-label">当前用户</p>
+              <p className="profile-label">已登录</p>
               <p className="profile-email">{user.email}</p>
             </div>
-          </section>
-          <dl className="meta-list">
+          </div>
+          <dl className="meta-grid">
             <div>
               <dt>User ID</dt>
               <dd>{user.id}</dd>
@@ -205,21 +280,21 @@ function ProfileView() {
               <dt>注册时间</dt>
               <dd>{formatTime(user.createdAt)}</dd>
             </div>
-            {expiresAt ? (
-              <div>
-                <dt>Session 过期</dt>
-                <dd>{formatTime(expiresAt)}</dd>
-              </div>
-            ) : null}
-            {maskedToken ? (
-              <div>
-                <dt>Bearer Token</dt>
-                <dd className="token-preview">{maskedToken}</dd>
-              </div>
-            ) : null}
+            <div>
+              <dt>Session 过期</dt>
+              <dd>{expiresAt ? formatTime(expiresAt) : "—"}</dd>
+            </div>
+            <div>
+              <dt>Bearer Token</dt>
+              <dd className="mono token-preview">{maskedToken ?? "—"}</dd>
+            </div>
           </dl>
           <div className="button-row">
-            <button className="secondary-button" type="button" onClick={refresh}>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => setReloadKey((value) => value + 1)}
+            >
               刷新 /api/v1/me
             </button>
             <button
@@ -230,7 +305,7 @@ function ProfileView() {
               退出登录
             </button>
           </div>
-        </div>
+        </>
       ) : (
         <div className="state-card">
           <p>尚未登录，或当前 session 已失效。</p>
@@ -245,14 +320,7 @@ function ProfileView() {
           </div>
         </div>
       )}
-
-      <footer className="auth-footer">
-        <p className="demo-hint">
-          演示路由：<a href="/login">/login</a> · <a href="/register">/register</a> ·{" "}
-          <a href="/profile">/profile</a> · <a href="/logout">/logout</a>
-        </p>
-      </footer>
-    </>
+    </section>
   );
 }
 
@@ -282,7 +350,7 @@ function LogoutView() {
         clearSession();
         if (!cancelled) {
           setState("error");
-          setMessage(`注销请求失败，但本地 token 已清除：${errorMessage(err)}`);
+          setMessage(`注销请求失败，本地 token 已清除：${errorMessage(err)}`);
         }
       }
     }
@@ -293,8 +361,14 @@ function LogoutView() {
   }, []);
 
   return (
-    <>
-      <Brand title="退出登录" subtitle="POST /api/v1/auth/logout 并撤销 Bearer session。" />
+    <section className="panel">
+      <div className="panel-head">
+        <div>
+          <p className="eyebrow">Logout</p>
+          <h1>注销登录</h1>
+        </div>
+        <span className="pill">POST /api/v1/auth/logout</span>
+      </div>
       <div className={`state-card ${state === "error" ? "state-error" : ""}`}>
         <p>{message}</p>
       </div>
@@ -306,19 +380,13 @@ function LogoutView() {
           注册新账号
         </a>
       </div>
-      <footer className="auth-footer">
-        <p className="demo-hint">
-          演示路由：<a href="/login">/login</a> · <a href="/register">/register</a> ·{" "}
-          <a href="/profile">/profile</a> · <a href="/logout">/logout</a>
-        </p>
-      </footer>
-    </>
+    </section>
   );
 }
 
 export function AuthPage({ initialMode }: { initialMode: Mode }) {
   return (
-    <PhoneShell>
+    <AppShell active={initialMode}>
       {initialMode === "login" || initialMode === "register" ? (
         <AuthForm mode={initialMode} />
       ) : initialMode === "profile" ? (
@@ -326,6 +394,6 @@ export function AuthPage({ initialMode }: { initialMode: Mode }) {
       ) : (
         <LogoutView />
       )}
-    </PhoneShell>
+    </AppShell>
   );
 }

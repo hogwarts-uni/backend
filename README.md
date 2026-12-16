@@ -34,7 +34,7 @@ Keep business logic independent from Hono request/response objects where practic
 1. Install dependencies with `pnpm install`.
 2. Copy `.dev.vars.example` to `.dev.vars` and use local-only values.
 3. Run `pnpm run dev` (Vite dev server with the Cloudflare plugin), then open
-   `http://localhost:5173/login` for the mock mobile auth pages.
+   `http://localhost:5173/login` for the auth demo pages.
 4. In Vite dev, the plugin shares local state with the ebichu login worker via
    `persistState.path = "../../.ebichu-state"` (the workspace default store / shared
    local D1 state).
@@ -42,15 +42,16 @@ Keep business logic independent from Hono request/response objects where practic
 
 Do not point local development at production resources.
 
-## Mock mobile auth pages (React)
+## Auth demo pages (React)
 
-The backend also serves React SSR demo pages styled as a mobile phone for trying
-login/register/logout in a browser:
+The backend also serves compact React SSR demo pages for trying
+login/register/logout in a browser (responsive layout designed to extend with
+future image/chat panels):
 
 | Route | Page |
 | --- | --- |
-| `/` and `/login` | Mobile login form |
-| `/register` | Mobile register form |
+| `/` and `/login` | Login form |
+| `/register` | Register form |
 | `/profile` | Calls `GET /api/v1/me` with the stored bearer token and shows the current user |
 | `/logout` | Calls `POST /api/v1/auth/logout` and clears the local token |
 
