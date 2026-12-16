@@ -33,13 +33,30 @@ Keep business logic independent from Hono request/response objects where practic
 
 1. Install dependencies with `pnpm install`.
 2. Copy `.dev.vars.example` to `.dev.vars` and use local-only values.
-3. Run `pnpm run dev` (Vite dev server with the Cloudflare plugin).
+3. Run `pnpm run dev` (Vite dev server with the Cloudflare plugin), then open
+   `http://localhost:5173/login` for the mock mobile auth pages.
 4. In Vite dev, the plugin shares local state with the ebichu login worker via
    `persistState.path = "../../.ebichu-state"` (the workspace default store / shared
    local D1 state).
 5. Run `pnpm run check`, `pnpm test`, and `pnpm run build` before opening a PR.
 
 Do not point local development at production resources.
+
+## Mock mobile auth pages (React)
+
+The backend also serves React SSR demo pages styled as a mobile phone for trying
+login/register/logout in a browser:
+
+| Route | Page |
+| --- | --- |
+| `/` and `/login` | Mobile login form |
+| `/register` | Mobile register form |
+| `/profile` | Calls `GET /api/v1/me` with the stored bearer token and shows the current user |
+| `/logout` | Calls `POST /api/v1/auth/logout` and clears the local token |
+
+The demo stores the Bearer token in `localStorage` for illustration only; the
+Flutter app should store it in platform secure storage. Run `pnpm run dev` and
+open `http://localhost:5173/login`.
 
 ## Auth API (Bearer token for Flutter/mobile)
 

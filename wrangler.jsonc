@@ -4,8 +4,9 @@
   // All Workers/D1/R2/Durable Object resources for Asfaloth belong to this account.
   // The account ID is configuration, not a secret.
   "account_id": "5cecff15026e2563fb5be47dece0997f",
-  "main": "src/index.ts",
+  "main": "./src/server/index.tsx",
   "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "vars": {
     "APP_ENV": "development"

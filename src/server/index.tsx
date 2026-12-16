@@ -1,33 +1,16 @@
-import { AuthError, createAuth } from "@ebichu-cc/auth";
-import { createD1SessionRepository, createD1UserRepository } from "@ebichu-cc/auth/d1";
-import { createHonoAuth, jsonSession, type AuthVariables } from "@ebichu-cc/auth/hono";
+import { AuthError } from "@ebichu-cc/auth";
+import { jsonSession } from "@ebichu-cc/auth/hono";
 import { Hono, type Context } from "hono";
+import type { ReactNode } from "react";
+import { renderToReadableStream } from "react-dom/server";
+import { Link, ReactRefresh, Script, ViteClient } from "vite-ssr-components/react";
+import { auth, getAuth, type AppEnv } from "./auth";
 
-type Bindings = {
-  APP_ENV: string;
-  AUTH_DB: D1Database;
-};
-
-type Env = {
-  Bindings: Bindings;
-  Variables: AuthVariables;
-};
-
-const app = new Hono<Env>();
-
-const getAuth = (c: { env: Bindings }) =>
-  createAuth({
-    users: createD1UserRepository(c.env.AUTH_DB),
-    sessions: createD1SessionRepository(c.env.AUTH_DB),
-  });
-
-const auth = createHonoAuth<Env>({
-  getAuth,
-});
+const app = new Hono<AppEnv>();
 
 app.use("/api/v1/*", auth.attach);
 
-async function readJsonObject(c: Context<Env>): Promise<Record<string, unknown> | null> {
+async function readJsonObject(c: Context<AppEnv>): Promise<Record<string, unknown> | null> {
   try {
     const body: unknown = await c.req.json();
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -39,7 +22,7 @@ async function readJsonObject(c: Context<Env>): Promise<Record<string, unknown> 
   }
 }
 
-function badRequest(c: Context<Env>, message: string) {
+function badRequest(c: Context<AppEnv>, message: string) {
   return c.json({ error: message, code: "invalid-request" }, 400);
 }
 
@@ -55,6 +38,55 @@ function authErrorStatus(code: AuthError["code"]): 400 | 401 | 409 {
       return 401;
   }
 }
+
+async function renderApp(c: Context<AppEnv>, title: string, script: ReactNode) {
+  c.header("Content-Type", "text/html; charset=utf-8");
+  c.header("Cache-Control", "no-store");
+  return c.body(
+    await renderToReadableStream(
+      <html lang="zh-CN">
+        <head>
+          <meta charSet="UTF-8" />
+          <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+          />
+          <meta name="theme-color" content="#0c0c0f" />
+          <title>{`${title} · 吃法`}</title>
+          <ViteClient />
+          <ReactRefresh />
+          {script}
+          <Link href="/src/server/style.css" rel="stylesheet" />
+        </head>
+        <body>
+          <div id="app" />
+        </body>
+      </html>,
+    ),
+  );
+}
+
+function LoginScript() {
+  return <Script src="/src/client/pages/login.tsx" />;
+}
+
+function RegisterScript() {
+  return <Script src="/src/client/pages/register.tsx" />;
+}
+
+function ProfileScript() {
+  return <Script src="/src/client/pages/profile.tsx" />;
+}
+
+function LogoutScript() {
+  return <Script src="/src/client/pages/logout.tsx" />;
+}
+
+app.get("/", (c) => renderApp(c, "登录示例", <LoginScript />));
+app.get("/login", (c) => renderApp(c, "登录示例", <LoginScript />));
+app.get("/register", (c) => renderApp(c, "注册示例", <RegisterScript />));
+app.get("/profile", (c) => renderApp(c, "个人示例", <ProfileScript />));
+app.get("/logout", (c) => renderApp(c, "注销示例", <LogoutScript />));
 
 app.get("/health", (c) => c.json({ status: "ok", environment: c.env.APP_ENV }));
 
@@ -105,11 +137,14 @@ app.post("/api/v1/auth/change-password", auth.require, async (c) => {
 });
 
 app.onError((error, c) => {
+  console.error(error);
   if (error instanceof AuthError) {
     return c.json({ error: error.message, code: error.code }, authErrorStatus(error.code));
   }
-  console.error(error);
-  return c.json({ error: "Internal server error", code: "internal-error" }, 500);
+  if (c.req.path.startsWith("/api/")) {
+    return c.json({ error: "Internal server error", code: "internal-error" }, 500);
+  }
+  return c.text("Internal Server Error", 500);
 });
 
 export default app;
