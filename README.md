@@ -29,6 +29,30 @@ from this repository.
 
 Keep business logic independent from Hono request/response objects where practical. Bindings are injected through the Worker environment.
 
+## Deployment
+
+- Production Worker: `asfaloth-api-production`
+- Custom domain: `https://asfaloth.ebichu.cc` (configured in `wrangler.jsonc` under
+  `env.production.routes`)
+- `pnpm run deploy` builds with `CLOUDFLARE_ENV=production` and runs `wrangler deploy`.
+- GitHub Actions workflow `.github/workflows/deploy.yml` runs `pnpm run check`,
+  `pnpm test`, and `pnpm run deploy` on pushes to `main` (and manually via
+  `workflow_dispatch`).
+
+Required GitHub secret: `CLOUDFLARE_API_TOKEN` (repository or `production`
+environment secret). The account ID is pinned in the workflow/config to
+`5cecff15026e2563fb5be47dece0997f`.
+
+Cloudflare requirements for the custom domain:
+
+- The `ebichu.cc` zone must be active in the same Cloudflare account
+  (`5cecff15026e2563fb5be47dece0997f`).
+- The API token needs Workers Scripts edit permission (and DNS edit permission
+  if Wrangler should create/update the custom domain DNS record).
+- If the domain is not attached automatically by deploy, add `asfaloth` (or the
+  custom domain `asfaloth.ebichu.cc`) to Worker `asfaloth-api-production` in
+  Cloudflare Dashboard → Workers & Pages → Settings → Domains & Routes.
+
 ## Local development
 
 1. Install dependencies with `pnpm install`.

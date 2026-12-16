@@ -8,6 +8,12 @@ import ssrPlugin from "vite-ssr-components/plugin";
 export default defineConfig(({ mode }) => {
   const isTest = process.env.VITEST === "true" || mode === "test";
 
+  // Production builds use the Cloudflare `production` environment so
+  // `wrangler deploy` gets the flattened config with the custom domain.
+  if (!isTest && mode === "production" && !process.env.CLOUDFLARE_ENV) {
+    process.env.CLOUDFLARE_ENV = "production";
+  }
+
   return {
     plugins: isTest
       ? []
