@@ -30,6 +30,7 @@ import {
   parseLimit,
   parseMineQuery,
   parseOwnedPhotoKey,
+  parseTeamQuery,
   parseTimestampQuery,
 } from "./validation";
 
@@ -267,6 +268,7 @@ export class PostService {
     limitRaw: string | undefined;
     cursorRaw: string | undefined;
     mineRaw?: string | undefined;
+    teamRaw?: string | undefined;
     fromRaw?: string | undefined;
     toRaw?: string | undefined;
     origin: string;
@@ -274,6 +276,7 @@ export class PostService {
     const limit = parseLimit(input.limitRaw);
     const cursor = parseCursor(input.cursorRaw);
     const mine = parseMineQuery(input.mineRaw);
+    const team = parseTeamQuery(input.teamRaw);
     const from = parseTimestampQuery(input.fromRaw, "from");
     const to = parseTimestampQuery(input.toRaw, "to");
     if (from !== undefined && to !== undefined && from > to) {
@@ -288,6 +291,7 @@ export class PostService {
       limit: limit + 1,
       cursor,
       authorId: mine ? input.viewerId : undefined,
+      teamOfUserId: team ? input.viewerId : undefined,
       from,
       to,
     });
@@ -357,9 +361,12 @@ export class PostService {
 
   private buildAuthorSummary(id: string, email: string): AuthorSummary {
     const avatar = avatarFor(email);
+    const trimmed = email.trim();
+    const at = trimmed.indexOf("@");
+    const local = at > 0 ? trimmed.slice(0, at) : trimmed;
     return {
       id,
-      displayName: null,
+      displayName: local.length > 0 ? local : null,
       avatar: { initial: avatar.initial, bgColor: avatar.bgColor },
     };
   }

@@ -141,9 +141,13 @@ Endpoints (all require Bearer auth):
 `GET /api/v1/posts` supports optional filters combined with cursor pagination:
 
 - `mine=true`: only posts authored by the current user.
+- `team=true`: only posts authored by members of any team the current user
+  belongs to (team photo feed); returns empty when the user has no teams.
 - `from` (inclusive) / `to` (exclusive): Unix timestamps in seconds.
-- Invalid `mine`, `from`, or `to` values (or `from > to`) return `400` with
-  `code: invalid-request`.
+- Invalid `mine`, `team`, `from`, or `to` values (or `from > to`) return `400`
+  with `code: invalid-request`.
+- Author `displayName` is the e-mail local part when available; raw e-mail is
+  never returned.
 
 ## Teams API
 

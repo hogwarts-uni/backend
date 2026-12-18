@@ -84,7 +84,10 @@ export function parseCreatePostInput(value: unknown): CreatePostInput {
   return { mealType, photos };
 }
 
-export function parseMineQuery(value: string | undefined): boolean {
+export function parseBooleanQuery(
+  value: string | undefined,
+  name: string,
+): boolean {
   if (value === undefined || value === "") {
     return false;
   }
@@ -94,7 +97,19 @@ export function parseMineQuery(value: string | undefined): boolean {
   if (value === "false" || value === "0") {
     return false;
   }
-  throw new ApiError(400, "invalid-request", "mine must be true or false");
+  throw new ApiError(
+    400,
+    "invalid-request",
+    `${name} must be true or false`,
+  );
+}
+
+export function parseMineQuery(value: string | undefined): boolean {
+  return parseBooleanQuery(value, "mine");
+}
+
+export function parseTeamQuery(value: string | undefined): boolean {
+  return parseBooleanQuery(value, "team");
 }
 
 export function parseTimestampQuery(

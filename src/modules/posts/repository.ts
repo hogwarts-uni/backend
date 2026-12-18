@@ -20,6 +20,7 @@ export interface PostsRepository {
     limit: number;
     cursor: Cursor | null;
     authorId?: string;
+    teamOfUserId?: string;
     from?: number;
     to?: number;
   }): Promise<PostWithLikesRow[]>;
@@ -129,6 +130,7 @@ export class D1PostsRepository implements PostsRepository {
     limit: number;
     cursor: Cursor | null;
     authorId?: string;
+    teamOfUserId?: string;
     from?: number;
     to?: number;
   }): Promise<PostWithLikesRow[]> {
@@ -137,6 +139,17 @@ export class D1PostsRepository implements PostsRepository {
     if (options.authorId !== undefined) {
       conditions.push("p.author_id = ?");
       bindings.push(options.authorId);
+    }
+    if (options.teamOfUserId !== undefined) {
+      conditions.push(
+        `p.author_id IN (
+           SELECT tm_other.user_id
+           FROM team_members tm_self
+           INNER JOIN team_members tm_other ON tm_other.team_id = tm_self.team_id
+           WHERE tm_self.user_id = ?
+         )`,
+      );
+      bindings.push(options.teamOfUserId);
     }
     if (options.from !== undefined) {
       conditions.push("p.created_at >= ?");

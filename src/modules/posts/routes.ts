@@ -61,6 +61,7 @@ export function createPostsRouter(
       limitRaw: c.req.query("limit"),
       cursorRaw: c.req.query("cursor"),
       mineRaw: c.req.query("mine"),
+      teamRaw: c.req.query("team"),
       fromRaw: c.req.query("from"),
       toRaw: c.req.query("to"),
       origin: new URL(c.req.url).origin,

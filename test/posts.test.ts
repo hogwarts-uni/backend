@@ -41,6 +41,7 @@ class FakePostsRepository implements PostsRepository {
   readonly photos = new Map<string, PhotoRow[]>();
   readonly photoKeys = new Map<string, PhotoRow>();
   readonly likes = new Map<string, Set<string>>();
+  readonly teammatesByViewer = new Map<string, Set<string>>();
 
   async createPost(post: NewPostRow, photos: NewPhotoRow[]): Promise<void> {
     for (const photo of photos) {
@@ -97,6 +98,7 @@ class FakePostsRepository implements PostsRepository {
     limit: number;
     cursor: Cursor | null;
     authorId?: string;
+    teamOfUserId?: string;
     from?: number;
     to?: number;
   }): Promise<PostWithLikesRow[]> {
@@ -104,6 +106,12 @@ class FakePostsRepository implements PostsRepository {
       .filter((post) => {
         if (options.authorId && post.author_id !== options.authorId) {
           return false;
+        }
+        if (options.teamOfUserId) {
+          const teammates = this.teammatesByViewer.get(options.teamOfUserId);
+          if (!teammates || !teammates.has(post.author_id)) {
+            return false;
+          }
         }
         if (options.from !== undefined && post.created_at < options.from) {
           return false;
@@ -378,7 +386,7 @@ describe("post model backend", () => {
       id: "id-2",
       author: {
         id: testUser.id,
-        displayName: null,
+        displayName: "linyi",
         avatar: { initial: "L", bgColor: "#F0ABFC" },
       },
       createdAt: 1797567600,
@@ -581,7 +589,7 @@ describe("post model backend", () => {
 
   it("filters the post list by mine and date range with cursor pagination", async () => {
     let now = 1797567000;
-    const { service, media } = createHarness({ now: () => now });
+    const { service, media, repository } = createHarness({ now: () => now });
     const app = createTestApp(service);
 
     const { payload: uploadA } = await uploadJpeg(app);
@@ -625,6 +633,15 @@ describe("post model backend", () => {
     });
     expect(ownSecond.status).toBe(201);
 
+    repository.teammatesByViewer.set(
+      testUser.id,
+      new Set([testUser.id, otherUser.id]),
+    );
+    const teamFeed = await app.request("http://localhost/api/v1/posts?team=true");
+    const teamFeedBody = (await teamFeed.json()) as PostListResponse;
+    expect(teamFeed.status).toBe(200);
+    expect(teamFeedBody.items).toHaveLength(3);
+
     const mine = await app.request("http://localhost/api/v1/posts?mine=true");
     const mineBody = (await mine.json()) as PostListResponse;
     expect(mine.status).toBe(200);
@@ -661,6 +678,8 @@ describe("post model backend", () => {
 
     const badMine = await app.request("http://localhost/api/v1/posts?mine=maybe");
     expect(badMine.status).toBe(400);
+    const badTeam = await app.request("http://localhost/api/v1/posts?team=maybe");
+    expect(badTeam.status).toBe(400);
     const badFrom = await app.request("http://localhost/api/v1/posts?from=abc");
     expect(badFrom.status).toBe(400);
     const reversedRange = await app.request(
