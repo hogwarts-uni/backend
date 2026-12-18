@@ -6,6 +6,9 @@ import type { ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { Link, ReactRefresh, Script, ViteClient } from "vite-ssr-components/react";
 import { ApiError } from "../lib/api-error";
+import { createBuildsRouter } from "../modules/builds/routes";
+import { BuildService } from "../modules/builds/service";
+import { R2BuildStore } from "../modules/builds/store";
 import { R2MediaStore } from "../modules/posts/media";
 import { D1PostsRepository } from "../modules/posts/repository";
 import { createPostsRouter } from "../modules/posts/routes";
@@ -29,6 +32,17 @@ app.use(
 );
 
 app.use("/api/v1/*", auth.attach);
+
+app.route(
+  "/api/v1",
+  createBuildsRouter(
+    (c) =>
+      new BuildService({
+        store: new R2BuildStore(c.env.ASFALOTH_R2),
+        mediaCdnBaseUrl: c.env.MEDIA_CDN_BASE_URL,
+      }),
+  ),
+);
 
 app.route(
   "/api/v1",
@@ -111,10 +125,15 @@ function ProfileScript() {
   return <Script src="/src/client/pages/profile.tsx" />;
 }
 
+function BuildsScript() {
+  return <Script src="/src/client/pages/builds.tsx" />;
+}
+
 app.get("/", (c) => renderApp(c, "登录示例", <LoginScript />));
 app.get("/login", (c) => renderApp(c, "登录示例", <LoginScript />));
 app.get("/register", (c) => renderApp(c, "注册示例", <RegisterScript />));
 app.get("/profile", (c) => renderApp(c, "个人示例", <ProfileScript />));
+app.get("/builds", (c) => renderApp(c, "安装包", <BuildsScript />));
 
 app.get("/health", (c) => c.json({ status: "ok", environment: c.env.APP_ENV }));
 

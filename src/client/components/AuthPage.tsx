@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { SiteHeader } from "@/components/SiteHeader";
 import {
   apiJson,
   clearSession,
@@ -11,12 +12,6 @@ import {
 } from "@/lib/auth-api";
 
 type Mode = "login" | "register" | "profile";
-
-const NAV_ITEMS: { href: string; label: string; mode: Mode }[] = [
-  { href: "/login", label: "登录", mode: "login" },
-  { href: "/register", label: "注册", mode: "register" },
-  { href: "/profile", label: "个人", mode: "profile" },
-];
 
 const ENDPOINTS: { method: "GET" | "POST"; path: string; note: string }[] = [
   { method: "POST", path: "/api/v1/auth/register", note: "注册并返回 Bearer token" },
@@ -87,26 +82,7 @@ function InfoPanel() {
 function AppShell({ active, children }: { active: Mode; children: ReactNode }) {
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <a className="brand-compact" href="/">
-          <span className="brand-mark">吃</span>
-          <span className="brand-copy">
-            <strong>Asfaloth</strong>
-            <small>Auth Demo</small>
-          </span>
-        </a>
-        <nav className="topnav" aria-label="演示页面">
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className={item.mode === active ? "active" : undefined}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      </header>
+      <SiteHeader active={active} />
       <div className="page-grid">
         <main className="main-column">{children}</main>
         <InfoPanel />

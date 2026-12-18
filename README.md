@@ -80,10 +80,32 @@ future image/chat panels):
 | `/` and `/login` | Login form |
 | `/register` | Register form |
 | `/profile` | Calls `GET /api/v1/me` with the stored bearer token, shows the current user, and has a logout button that calls `POST /api/v1/auth/logout` |
+| `/builds` | Lists Android debug/release APKs archived in R2 under `builds/android/`, with download links and a `快速清理` action |
 
 The demo stores the Bearer token in `localStorage` for illustration only; the
 Flutter app should store it in platform secure storage. Run `pnpm run dev` and
 open `http://localhost:5173/login`.
+
+## Build artifacts page
+
+`GET /builds` displays the APKs archived by the app CI workflow in the `asfaloth`
+R2 bucket under `builds/android/debug/` and `builds/android/release/`. The page
+has debug/release tabs showing each artifact's name, creation time, size, and
+download link.
+
+- Download links use `MEDIA_CDN_BASE_URL` when configured (staging/production:
+  `https://cdn-asfaloth.ebichu.cc/...`); when unset (local/dev), they point to
+  `GET /api/v1/builds/content?key=...`.
+- `快速清理` calls `POST /api/v1/builds/cleanup` (requires Bearer login). It
+  keeps the newest 1 debug APK and newest 2 release APKs and deletes all older
+  objects under those two prefixes. Objects outside `builds/android/{debug,release}/`
+  are never touched.
+
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/builds` | Public | List debug/release APKs with download URLs |
+| `GET` | `/api/v1/builds/content?key=...` | Public | Stream an archived APK (local/dev fallback) |
+| `POST` | `/api/v1/builds/cleanup` | Bearer | Delete stale APKs using the keep rule |
 
 ## Posts / media API
 
