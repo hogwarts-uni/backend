@@ -28,7 +28,9 @@ import {
   parseCreatePostInput,
   parseCursor,
   parseLimit,
+  parseMineQuery,
   parseOwnedPhotoKey,
+  parseTimestampQuery,
 } from "./validation";
 
 export interface PostServiceDeps {
@@ -264,14 +266,30 @@ export class PostService {
     viewerId: string;
     limitRaw: string | undefined;
     cursorRaw: string | undefined;
+    mineRaw?: string | undefined;
+    fromRaw?: string | undefined;
+    toRaw?: string | undefined;
     origin: string;
   }): Promise<PostListResponse> {
     const limit = parseLimit(input.limitRaw);
     const cursor = parseCursor(input.cursorRaw);
+    const mine = parseMineQuery(input.mineRaw);
+    const from = parseTimestampQuery(input.fromRaw, "from");
+    const to = parseTimestampQuery(input.toRaw, "to");
+    if (from !== undefined && to !== undefined && from > to) {
+      throw new ApiError(
+        400,
+        "invalid-request",
+        "from must be less than or equal to to",
+      );
+    }
     const rows = await this.repository.listPostsWithLikes({
       viewerUserId: input.viewerId,
       limit: limit + 1,
       cursor,
+      authorId: mine ? input.viewerId : undefined,
+      from,
+      to,
     });
     const hasMore = rows.length > limit;
     const pageRows = hasMore ? rows.slice(0, limit) : rows;

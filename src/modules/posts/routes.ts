@@ -60,6 +60,9 @@ export function createPostsRouter(
       viewerId: user.id,
       limitRaw: c.req.query("limit"),
       cursorRaw: c.req.query("cursor"),
+      mineRaw: c.req.query("mine"),
+      fromRaw: c.req.query("from"),
+      toRaw: c.req.query("to"),
       origin: new URL(c.req.url).origin,
     });
     return c.json(list);

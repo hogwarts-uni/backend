@@ -84,6 +84,37 @@ export function parseCreatePostInput(value: unknown): CreatePostInput {
   return { mealType, photos };
 }
 
+export function parseMineQuery(value: string | undefined): boolean {
+  if (value === undefined || value === "") {
+    return false;
+  }
+  if (value === "true" || value === "1") {
+    return true;
+  }
+  if (value === "false" || value === "0") {
+    return false;
+  }
+  throw new ApiError(400, "invalid-request", "mine must be true or false");
+}
+
+export function parseTimestampQuery(
+  value: string | undefined,
+  name: string,
+): number | undefined {
+  if (value === undefined || value === "") {
+    return undefined;
+  }
+  const timestamp = Number(value);
+  if (!Number.isSafeInteger(timestamp) || timestamp < 0) {
+    throw new ApiError(
+      400,
+      "invalid-request",
+      `${name} must be a non-negative integer Unix timestamp`,
+    );
+  }
+  return timestamp;
+}
+
 export function parseLimit(value: string | undefined): number {
   if (value === undefined || value === "") {
     return DEFAULT_POST_LIMIT;

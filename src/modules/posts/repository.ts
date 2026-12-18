@@ -19,6 +19,9 @@ export interface PostsRepository {
     viewerUserId: string;
     limit: number;
     cursor: Cursor | null;
+    authorId?: string;
+    from?: number;
+    to?: number;
   }): Promise<PostWithLikesRow[]>;
   listPhotosForPosts(postIds: string[]): Promise<PhotoRow[]>;
   findPhotoById(photoId: string): Promise<PhotoRow | null>;
@@ -125,31 +128,44 @@ export class D1PostsRepository implements PostsRepository {
     viewerUserId: string;
     limit: number;
     cursor: Cursor | null;
+    authorId?: string;
+    from?: number;
+    to?: number;
   }): Promise<PostWithLikesRow[]> {
-    const result = options.cursor
-      ? await this.db
-          .prepare(
-            `${POST_SELECT}
-             WHERE (p.created_at < ? OR (p.created_at = ? AND p.id < ?))
-             ORDER BY p.created_at DESC, p.id DESC
-             LIMIT ?`,
-          )
-          .bind(
-            options.viewerUserId,
-            options.cursor.createdAt,
-            options.cursor.createdAt,
-            options.cursor.id,
-            options.limit,
-          )
-          .all<PostWithLikesRow>()
-      : await this.db
-          .prepare(
-            `${POST_SELECT}
-             ORDER BY p.created_at DESC, p.id DESC
-             LIMIT ?`,
-          )
-          .bind(options.viewerUserId, options.limit)
-          .all<PostWithLikesRow>();
+    const conditions: string[] = [];
+    const bindings: (string | number)[] = [options.viewerUserId];
+    if (options.authorId !== undefined) {
+      conditions.push("p.author_id = ?");
+      bindings.push(options.authorId);
+    }
+    if (options.from !== undefined) {
+      conditions.push("p.created_at >= ?");
+      bindings.push(options.from);
+    }
+    if (options.to !== undefined) {
+      conditions.push("p.created_at < ?");
+      bindings.push(options.to);
+    }
+    if (options.cursor) {
+      conditions.push(
+        "(p.created_at < ? OR (p.created_at = ? AND p.id < ?))",
+      );
+      bindings.push(
+        options.cursor.createdAt,
+        options.cursor.createdAt,
+        options.cursor.id,
+      );
+    }
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    const result = await this.db
+      .prepare(
+        `${POST_SELECT}
+         ${where}
+         ORDER BY p.created_at DESC, p.id DESC
+         LIMIT ?`,
+      )
+      .bind(...bindings, options.limit)
+      .all<PostWithLikesRow>();
     return (result.results ?? []).map(mapPostWithLikes);
   }
 

@@ -96,9 +96,21 @@ class FakePostsRepository implements PostsRepository {
     viewerUserId: string;
     limit: number;
     cursor: Cursor | null;
+    authorId?: string;
+    from?: number;
+    to?: number;
   }): Promise<PostWithLikesRow[]> {
     const rows = [...this.posts.values()]
       .filter((post) => {
+        if (options.authorId && post.author_id !== options.authorId) {
+          return false;
+        }
+        if (options.from !== undefined && post.created_at < options.from) {
+          return false;
+        }
+        if (options.to !== undefined && post.created_at >= options.to) {
+          return false;
+        }
         if (!options.cursor) {
           return true;
         }
@@ -565,6 +577,96 @@ describe("post model backend", () => {
     expect(await unlike.json()).toEqual({
       likes: { count: 0, likedByMe: false },
     });
+  });
+
+  it("filters the post list by mine and date range with cursor pagination", async () => {
+    let now = 1797567000;
+    const { service, media } = createHarness({ now: () => now });
+    const app = createTestApp(service);
+
+    const { payload: uploadA } = await uploadJpeg(app);
+    const ownFirst = await app.request("http://localhost/api/v1/posts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        mealType: "breakfast",
+        photos: [{ r2Key: uploadA.r2Key, totalCalories: 200 }],
+      }),
+    });
+    expect(ownFirst.status).toBe(201);
+
+    now += 3600;
+    media.objects.set("photos/author-2/photo-b.jpg", {
+      bytes: jpegBytes,
+      contentType: "image/jpeg",
+      etag: "etag-b",
+    });
+    const otherPost = await service.createPost({
+      author: otherUser,
+      input: {
+        mealType: "lunch",
+        photos: [
+          { r2Key: "photos/author-2/photo-b.jpg", totalCalories: 300 },
+        ],
+      },
+      origin: "http://localhost",
+    });
+    expect(otherPost.id).toBeTruthy();
+
+    now += 3600;
+    const { payload: uploadB } = await uploadJpeg(app);
+    const ownSecond = await app.request("http://localhost/api/v1/posts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        mealType: "dinner",
+        photos: [{ r2Key: uploadB.r2Key, totalCalories: 500 }],
+      }),
+    });
+    expect(ownSecond.status).toBe(201);
+
+    const mine = await app.request("http://localhost/api/v1/posts?mine=true");
+    const mineBody = (await mine.json()) as PostListResponse;
+    expect(mine.status).toBe(200);
+    expect(mineBody.items).toHaveLength(2);
+    expect(mineBody.items.every((item) => item.author.id === testUser.id)).toBe(
+      true,
+    );
+    expect(mineBody.items[0]!.createdAt).toBeGreaterThan(
+      mineBody.items[1]!.createdAt,
+    );
+
+    const from = 1797567000 + 3600;
+    const to = 1797567000 + 7200 + 1;
+    const ranged = await app.request(
+      `http://localhost/api/v1/posts?mine=true&from=${from}&to=${to}`,
+    );
+    const rangedBody = (await ranged.json()) as PostListResponse;
+    expect(ranged.status).toBe(200);
+    expect(rangedBody.items).toHaveLength(1);
+    expect(rangedBody.items[0]!.mealType).toBe("dinner");
+
+    const pagedFirst = await app.request(
+      "http://localhost/api/v1/posts?mine=true&limit=1",
+    );
+    const pagedFirstBody = (await pagedFirst.json()) as PostListResponse;
+    expect(pagedFirstBody.items).toHaveLength(1);
+    expect(pagedFirstBody.nextCursor).toEqual(expect.any(String));
+    const pagedSecond = await app.request(
+      `http://localhost/api/v1/posts?mine=true&limit=1&cursor=${encodeURIComponent(pagedFirstBody.nextCursor!)}`,
+    );
+    const pagedSecondBody = (await pagedSecond.json()) as PostListResponse;
+    expect(pagedSecondBody.items).toHaveLength(1);
+    expect(pagedSecondBody.nextCursor).toBeNull();
+
+    const badMine = await app.request("http://localhost/api/v1/posts?mine=maybe");
+    expect(badMine.status).toBe(400);
+    const badFrom = await app.request("http://localhost/api/v1/posts?from=abc");
+    expect(badFrom.status).toBe(400);
+    const reversedRange = await app.request(
+      "http://localhost/api/v1/posts?from=20&to=10",
+    );
+    expect(reversedRange.status).toBe(400);
   });
 
   it("uses the CDN base URL for contentUrl when configured", async () => {

@@ -133,10 +133,17 @@ Endpoints (all require Bearer auth):
 | --- | --- | --- |
 | `POST` | `/api/v1/uploads/photos` | Upload raw image bytes (JPEG/PNG/WebP, max 10 MiB) to R2 |
 | `POST` | `/api/v1/posts` | Create post with 1-9 photo refs and manual per-photo calories |
-| `GET` | `/api/v1/posts` | Cursor-paginated post feed ordered by time desc |
+| `GET` | `/api/v1/posts` | Cursor-paginated post feed ordered by time desc (`mine=true`, `from`/`to` Unix-second bounds) |
 | `GET` | `/api/v1/posts/{postId}` | Single post |
 | `PUT` / `DELETE` | `/api/v1/posts/{postId}/like` | Idempotent like / unlike |
 | `GET` | `/api/v1/photos/{photoId}/content` | Authenticated R2 object stream (local/debug media) |
+
+`GET /api/v1/posts` supports optional filters combined with cursor pagination:
+
+- `mine=true`: only posts authored by the current user.
+- `from` (inclusive) / `to` (exclusive): Unix timestamps in seconds.
+- Invalid `mine`, `from`, or `to` values (or `from > to`) return `400` with
+  `code: invalid-request`.
 
 ## Auth API (Bearer token for Flutter/mobile)
 
