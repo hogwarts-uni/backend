@@ -1,12 +1,26 @@
 import { AuthError } from "@ebichu-cc/auth";
 import { jsonSession } from "@ebichu-cc/auth/hono";
 import { Hono, type Context } from "hono";
+import { cors } from "hono/cors";
 import type { ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { Link, ReactRefresh, Script, ViteClient } from "vite-ssr-components/react";
 import { auth, getAuth, type AppEnv } from "./auth";
 
 const app = new Hono<AppEnv>();
+
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+// Allow local Flutter web preview origins (random localhost ports) to call the dev API.
+app.use(
+  "/api/*",
+  cors({
+    origin: (origin) => (LOCAL_ORIGIN.test(origin) ? origin : null),
+    allowMethods: ["GET", "POST", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+    maxAge: 600,
+  }),
+);
 
 app.use("/api/v1/*", auth.attach);
 

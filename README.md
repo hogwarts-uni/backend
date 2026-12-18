@@ -64,6 +64,9 @@ Cloudflare requirements for the custom domain:
    local D1 state).
 5. Run `pnpm run check`, `pnpm test`, and `pnpm run build` before opening a PR.
 
+`/api/*` adds CORS headers for `localhost` / `127.0.0.1` origins so the Flutter
+web widget preview (random localhost port) can call the local dev server.
+
 Do not point local development at production resources.
 
 ## Auth demo pages (React)
