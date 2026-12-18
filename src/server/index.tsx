@@ -13,6 +13,9 @@ import { R2MediaStore } from "../modules/posts/media";
 import { D1PostsRepository } from "../modules/posts/repository";
 import { createPostsRouter } from "../modules/posts/routes";
 import { PostService } from "../modules/posts/service";
+import { D1TeamsRepository } from "../modules/teams/repository";
+import { createTeamsRouter } from "../modules/teams/routes";
+import { TeamService } from "../modules/teams/service";
 import { D1AuthorDirectory } from "../modules/users/auth-directory";
 import { auth, getAuth, type AppEnv } from "./auth";
 
@@ -53,6 +56,17 @@ app.route(
         authorDirectory: new D1AuthorDirectory(c.env.AUTH_DB),
         media: new R2MediaStore(c.env.ASFALOTH_R2),
         mediaCdnBaseUrl: c.env.MEDIA_CDN_BASE_URL,
+      }),
+  ),
+);
+
+app.route(
+  "/api/v1",
+  createTeamsRouter(
+    (c) =>
+      new TeamService({
+        repository: new D1TeamsRepository(c.env.ASFALOTH_DB),
+        authorDirectory: new D1AuthorDirectory(c.env.AUTH_DB),
       }),
   ),
 );

@@ -145,6 +145,28 @@ Endpoints (all require Bearer auth):
 - Invalid `mine`, `from`, or `to` values (or `from > to`) return `400` with
   `code: invalid-request`.
 
+## Teams API
+
+Project-owned migration `migrations/0002_teams.sql` creates:
+
+- `teams`: unique team name (`COLLATE NOCASE`), founder id, reusable invite code
+  (unique), timestamps.
+- `team_members`: `(team_id, user_id)` membership with join timestamp.
+
+All team endpoints require Bearer authentication:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/v1/teams` | Teams the current user belongs to, with members, invite code, `isFounder` |
+| `POST` | `/api/v1/teams` | Create a team `{ "name" }`; creator becomes founder/first member |
+| `POST` | `/api/v1/teams/join` | Join a team with reusable `{ "inviteCode" }` (idempotent) |
+| `POST` | `/api/v1/teams/{teamId}/invite-code` | Founder-only invite code regeneration (old code invalidated) |
+
+Team names are trimmed/normalized and unique case-insensitively (`409 team-name-taken`).
+Member responses expose only id, displayName, and avatar summary (no raw email).
+Invite codes are 8-character uppercase alphanumeric strings and can be used multiple
+times until the founder regenerates them.
+
 ## Auth API (Bearer token for Flutter/mobile)
 
 Responses from register/login/change-password return `{ user, token, expiresAt }`
