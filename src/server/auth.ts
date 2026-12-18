@@ -5,6 +5,9 @@ import { createHonoAuth, type AuthVariables } from "@ebichu-cc/auth/hono";
 export type Bindings = {
   APP_ENV: string;
   AUTH_DB: D1Database;
+  ASFALOTH_DB: D1Database;
+  ASFALOTH_R2: R2Bucket;
+  MEDIA_CDN_BASE_URL?: string;
 };
 
 export type AppEnv = {

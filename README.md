@@ -85,6 +85,32 @@ The demo stores the Bearer token in `localStorage` for illustration only; the
 Flutter app should store it in platform secure storage. Run `pnpm run dev` and
 open `http://localhost:5173/login`.
 
+## Posts / media API
+
+Bindings: `ASFALOTH_DB` (`asfaloth` D1) and `ASFALOTH_R2` (`asfaloth` R2).
+Staging and production share both resources. Staging/production set
+`MEDIA_CDN_BASE_URL=https://cdn-asfaloth.ebichu.cc`; local dev leaves it unset so
+`contentUrl` points at the authenticated local media endpoint
+`GET /api/v1/photos/{photoId}/content` (reads from the R2 binding).
+
+Project-owned migrations live in `migrations/` (never run auth-package
+migrations from this repo):
+
+```sh
+pnpm exec wrangler d1 migrations apply ASFALOTH_DB --local --persist-to ../../.ebichu-state
+```
+
+Endpoints (all require Bearer auth):
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/uploads/photos` | Upload raw image bytes (JPEG/PNG/WebP, max 10 MiB) to R2 |
+| `POST` | `/api/v1/posts` | Create post with 1-9 photo refs and manual per-photo calories |
+| `GET` | `/api/v1/posts` | Cursor-paginated post feed ordered by time desc |
+| `GET` | `/api/v1/posts/{postId}` | Single post |
+| `PUT` / `DELETE` | `/api/v1/posts/{postId}/like` | Idempotent like / unlike |
+| `GET` | `/api/v1/photos/{photoId}/content` | Authenticated R2 object stream (local/debug media) |
+
 ## Auth API (Bearer token for Flutter/mobile)
 
 Responses from register/login/change-password return `{ user, token, expiresAt }`

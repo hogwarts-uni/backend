@@ -5,6 +5,12 @@ import { cors } from "hono/cors";
 import type { ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { Link, ReactRefresh, Script, ViteClient } from "vite-ssr-components/react";
+import { ApiError } from "../lib/api-error";
+import { R2MediaStore } from "../modules/posts/media";
+import { D1PostsRepository } from "../modules/posts/repository";
+import { createPostsRouter } from "../modules/posts/routes";
+import { PostService } from "../modules/posts/service";
+import { D1AuthorDirectory } from "../modules/users/auth-directory";
 import { auth, getAuth, type AppEnv } from "./auth";
 
 const app = new Hono<AppEnv>();
@@ -23,6 +29,19 @@ app.use(
 );
 
 app.use("/api/v1/*", auth.attach);
+
+app.route(
+  "/api/v1",
+  createPostsRouter(
+    (c) =>
+      new PostService({
+        repository: new D1PostsRepository(c.env.ASFALOTH_DB),
+        authorDirectory: new D1AuthorDirectory(c.env.AUTH_DB),
+        media: new R2MediaStore(c.env.ASFALOTH_R2),
+        mediaCdnBaseUrl: c.env.MEDIA_CDN_BASE_URL,
+      }),
+  ),
+);
 
 async function readJsonObject(c: Context<AppEnv>): Promise<Record<string, unknown> | null> {
   try {
@@ -146,6 +165,9 @@ app.post("/api/v1/auth/change-password", auth.require, async (c) => {
 });
 
 app.onError((error, c) => {
+  if (error instanceof ApiError) {
+    return c.json({ error: error.message, code: error.code }, error.status);
+  }
   console.error(error);
   if (error instanceof AuthError) {
     return c.json({ error: error.message, code: error.code }, authErrorStatus(error.code));
