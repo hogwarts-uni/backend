@@ -97,8 +97,13 @@ Project-owned migrations live in `migrations/` (never run auth-package
 migrations from this repo):
 
 ```sh
-pnpm exec wrangler d1 migrations apply ASFALOTH_DB --local --persist-to ../../.ebichu-state
+pnpm run db:migrate:local   # ASFALOTH_DB --local --persist-to ../../.ebichu-state
+pnpm run db:migrate:remote  # ASFALOTH_DB --remote (staging/production share this DB)
 ```
+
+The `Migrate backend D1` GitHub Actions workflow (`workflow_dispatch`) runs the
+remote migration with the `production` environment's `CLOUDFLARE_API_TOKEN` and
+lists pending migrations first.
 
 Endpoints (all require Bearer auth):
 

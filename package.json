@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "pnpm run build && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply ASFALOTH_DB --local --persist-to ../../.ebichu-state",
+    "db:migrate:remote": "wrangler d1 migrations apply ASFALOTH_DB --remote",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
